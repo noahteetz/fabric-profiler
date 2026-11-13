@@ -3,6 +3,7 @@
   "package": "dev.fabricprofiler.mixin",
   "compatibilityLevel": "JAVA_25",
   "mixins": [
+    "BlockableEventLoopMixin",
     "LevelAccessor",
     "LevelMixin",
     "MinecraftServerAccessor",
