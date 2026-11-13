@@ -1,0 +1,99 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version '1.18.4'
+}
+
+version = project.mod_version
+group = project.maven_group
+
+base {
+    archivesName = project.archives_base_name
+}
+
+repositories { mavenCentral() }
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+
+    // Minecraft 26.3 ships with official names and no longer needs remapping.
+    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+}
+
+// ---------------------------------------------------------------------------
+// React dashboard (web/) is built with npm and packed into the jar under /web.
+// Skip with -PskipWeb (then the jar contains whatever was built last, if any).
+// ---------------------------------------------------------------------------
+def webDir = file('web')
+def webDist = file('web/dist')
+def isWindows = System.getProperty('os.name').toLowerCase().contains('windows')
+def npm = isWindows ? 'npm.cmd' : 'npm'
+
+tasks.register('npmInstall', Exec) {
+    workingDir webDir
+    commandLine npm, 'install', '--no-audit', '--no-fund'
+    inputs.file('web/package.json')
+    outputs.dir('web/node_modules')
+    onlyIf { !project.hasProperty('skipWeb') }
+}
+
+tasks.register('buildWeb', Exec) {
+    dependsOn 'npmInstall'
+    workingDir webDir
+    commandLine npm, 'run', 'build'
+    inputs.dir('web/src')
+    inputs.files('web/index.html', 'web/package.json', 'web/vite.config.ts', 'web/tsconfig.json')
+    outputs.dir(webDist)
+    onlyIf { !project.hasProperty('skipWeb') }
+}
+
+processResources {
+    dependsOn 'buildWeb'
+    from(webDist) {
+        into 'web'
+    }
+
+    def resourceProperties = [
+            version: project.version.toString(),
+            minecraft_version: project.minecraft_version,
+            loader_version: project.loader_version
+    ]
+    inputs.properties resourceProperties
+    filesMatching("fabric.mod.json") {
+        expand resourceProperties
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    it.options.release = 25
+    it.options.encoding = 'UTF-8'
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_25
+    targetCompatibility = JavaVersion.VERSION_25
+}
+
+jar {
+    from("LICENSE") {
+        rename { "${it}_${project.base.archivesName.get()}" }
+    }
+}
+
+// Local test server: ./gradlew runServer  (dashboard on http://localhost:8765)
+loom {
+    runs {
+        server {
+            runDir 'run'
+        }
+    }
+}
+tasks.register('prepareRunServer') {
+    doLast {
+        def dir = file('run')
+        dir.mkdirs()
+        new File(dir, 'eula.txt').text = 'eula=true\n'
+        def props = new File(dir, 'server.properties')
+        if (!props.exists()) props.text = 'online-mode=false\nview-distance=8\nsimulation-distance=6\nmotd=Fabric Profiler dev\n'
+    }
+}
+tasks.named('runServer') { dependsOn 'prepareRunServer' }

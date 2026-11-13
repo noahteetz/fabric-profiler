@@ -1,0 +1,18 @@
+{
+  "required": true,
+  "package": "dev.fabricprofiler.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "mixins": [
+    "LevelAccessor",
+    "LevelMixin",
+    "MinecraftServerAccessor",
+    "MinecraftServerMixin",
+    "MobMixin",
+    "PathFinderMixin",
+    "ServerChunkCacheMixin",
+    "ServerLevelMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

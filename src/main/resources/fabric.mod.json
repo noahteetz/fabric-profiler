@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "fabricprofiler",
+  "version": "${version}",
+  "name": "Fabric Profiler",
+  "description": "Live server metrics (TPS, MSPT, CPU, RAM, chunks, entities, per-subsystem tick time) with a built-in web dashboard.",
+  "authors": [],
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "dev.fabricprofiler.FabricProfiler"
+    ]
+  },
+  "mixins": [
+    "fabricprofiler.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "minecraft": "~${minecraft_version}",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}
